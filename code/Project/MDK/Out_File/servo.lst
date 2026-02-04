@@ -1,0 +1,58 @@
+C251 COMPILER V5.60.0,  servo                                                              07/05/25  22:32:51  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE servo
+OBJECT MODULE PLACED IN .\Out_File\servo.obj
+COMPILER INVOKED BY: E:\danpianji\STC Keil\C251\BIN\C251.EXE ..\Hardware\servo.c LARGE INTR2 FLOAT64 WARNINGLEVEL(3) OPT
+                    -IMIZE(0,SPEED) BROWSE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_perip
+                    -heral;..\CODE;..\USER\inc;..\USER\src;..\..\Libraries\seekfree_components;..\Hardware) DEBUG PRINT(.\Out_File\servo.lst)
+                    - TABS(2) OBJECT(.\Out_File\servo.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          
+    3          void servo_init()
+    4          {
+    5   1      pwm_init(PWMB_CH1_P74,50,1200);//初始io和信号线 输出PWM频率50HZ
+    6   1      }
+    7          
+    8          void servo_set_angle(float angle) //角度设置
+    9          {
+   10   1      uint16 duty;
+   11   1      duty=((angle/18)+2.5)*100;
+   12   1      
+   13   1      
+   14   1        if(duty>1250)
+   15   1        {duty=1250;
+   16   2        }
+   17   1        if(duty<=250)
+   18   1        {duty=250;
+   19   2        }
+   20   1      pwm_duty(PWMB_CH1_P74,duty);//设定duty值  占空比为百分之 a/PWM_DUTY_MAX*100
+   21   1       // uint16 angle = ((duty/100)-2.5)*1.8;// 2.5-12.5  =  0°-180°0.1个占空比对应1.8°
+   22   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =       153     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =         6     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =    ------     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

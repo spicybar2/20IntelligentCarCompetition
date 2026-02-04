@@ -1,0 +1,109 @@
+C251 COMPILER V5.60.0,  encoder                                                            07/05/25  22:32:51  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE encoder
+OBJECT MODULE PLACED IN .\Out_File\encoder.obj
+COMPILER INVOKED BY: E:\danpianji\STC Keil\C251\BIN\C251.EXE ..\Hardware\encoder.c LARGE INTR2 FLOAT64 WARNINGLEVEL(3) O
+                    -PTIMIZE(0,SPEED) BROWSE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_per
+                    -ipheral;..\CODE;..\USER\inc;..\USER\src;..\..\Libraries\seekfree_components;..\Hardware) DEBUG PRINT(.\Out_File\encoder.
+                    -lst) TABS(2) OBJECT(.\Out_File\encoder.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          
+    3          int16 templ_pluse = 0;
+    4          int16 tempr_pluse = 0;
+    5          float distance_L=0,distance_R=0,distance_enter=0;
+    6          float velocity_left=0,velocity_right=0;
+    7          void encoder_init(void)
+    8          {
+    9   1      
+   10   1        ctimer_count_init(SPEEDL_PLUSE);  //初始化定时器0作为外部计数
+   11   1        ctimer_count_init(SPEEDR_PLUSE);  //初始化定时器3作为外部计数
+   12   1      }
+   13          
+   14          //读编码器数据   1圈2048个脉冲 一个脉冲走0.0076CM  轮胎尺寸：直径4.95CM   车轮宽度1.8CM   周长：15.55CM
+   15          void encoderValue_get()
+   16          {
+   17   1              //读取采集到的编码器脉冲数
+   18   1          templ_pluse = ctimer_count_read(SPEEDL_PLUSE);
+   19   1          tempr_pluse = ctimer_count_read(SPEEDR_PLUSE);
+   20   1      
+   21   1              //计数器清零
+   22   1           ctimer_count_clean(SPEEDL_PLUSE);
+   23   1           ctimer_count_clean(SPEEDR_PLUSE);
+   24   1      
+   25   1              //采集方向信息
+   26   1              if(0 == SPEEDL_DIR)    
+   27   1              {
+   28   2                  templ_pluse = -templ_pluse;
+   29   2              }
+   30   1      
+   31   1          if(1 == SPEEDR_DIR)    
+   32   1              {
+   33   2                  tempr_pluse = -tempr_pluse;
+   34   2              }
+   35   1        
+   36   1      Get_WheelVelocity_From_Encoders(templ_pluse,tempr_pluse);
+   37   1      }
+   38          void encoderDistance_get()//路程计算   没清计数器
+   39          {   //读取采集到的编码器脉冲数
+   40   1          templ_pluse = ctimer_count_read(SPEEDL_PLUSE);
+   41   1          tempr_pluse = ctimer_count_read(SPEEDR_PLUSE);
+   42   1              //采集方向信息
+   43   1              if(0 == SPEEDL_DIR)    
+   44   1              {
+   45   2                  templ_pluse = -templ_pluse;
+   46   2              }
+   47   1          if(1 == SPEEDR_DIR)    
+   48   1              {
+   49   2                  tempr_pluse = -tempr_pluse;
+   50   2              }
+   51   1          distance_L  = templ_pluse;
+   52   1          distance_R  = tempr_pluse;
+   53   1          distance_enter = (distance_L + distance_R) / 2; // 记录初始编码器值
+   54   1      
+   55   1      }
+   56          
+C251 COMPILER V5.60.0,  encoder                                                            07/05/25  22:32:51  PAGE 2   
+
+   57          
+   58          
+   59          
+   60          void Get_WheelVelocity_From_Encoders(int encoder_left, int encoder_right)
+   61          {   
+   62   1      
+   63   1          // 计算每个脉冲对应的距离（单位：厘米/脉冲）
+   64   1      float Distance= 3.14159*4.95/2048;//单位是CM  
+   65   1      
+   66   1          // 计算左右轮线速度（单位：厘米/秒）
+   67   1        velocity_left = (encoder_left * Distance / 0.005) ;  // 左轮速度（cm/s）
+   68   1        velocity_right =(encoder_right *Distance / 0.005) ;  // 右轮速度（cm/s）
+   69   1      
+   70   1      }
+   71          
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =       431     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =        32     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        59     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

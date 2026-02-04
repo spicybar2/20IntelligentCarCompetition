@@ -1,0 +1,47 @@
+C251 COMPILER V5.60.0,  beep                                                               07/05/25  22:32:51  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE beep
+OBJECT MODULE PLACED IN .\Out_File\beep.obj
+COMPILER INVOKED BY: E:\danpianji\STC Keil\C251\BIN\C251.EXE ..\Hardware\beep.c LARGE INTR2 FLOAT64 WARNINGLEVEL(3) OPTI
+                    -MIZE(0,SPEED) BROWSE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_periph
+                    -eral;..\CODE;..\USER\inc;..\USER\src;..\..\Libraries\seekfree_components;..\Hardware) DEBUG PRINT(.\Out_File\beep.lst) T
+                    -ABS(2) OBJECT(.\Out_File\beep.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          
+    3          void BEEP_ON()
+    4          {    // 配置P5.2为推挽输出模式
+    5   1      gpio_mode(P6_7,GPO_PP); //将P6.7设置为推挽输出
+    6   1      }
+    7          void BEEP_OFF()
+    8          {    // 配置P5.2为推挽输出模式
+    9   1      gpio_mode(P6_7,GPO_PP); //将P6.7设置为推挽输出
+   10   1      P67=0;
+   11   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =        27     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =    ------     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

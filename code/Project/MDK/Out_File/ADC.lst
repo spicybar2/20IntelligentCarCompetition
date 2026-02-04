@@ -1,0 +1,330 @@
+C251 COMPILER V5.60.0,  ADC                                                                07/05/25  22:32:51  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE ADC
+OBJECT MODULE PLACED IN .\Out_File\ADC.obj
+COMPILER INVOKED BY: E:\danpianji\STC Keil\C251\BIN\C251.EXE ..\Hardware\ADC.c LARGE INTR2 FLOAT64 WARNINGLEVEL(3) OPTIM
+                    -IZE(0,SPEED) BROWSE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_periphe
+                    -ral;..\CODE;..\USER\inc;..\USER\src;..\..\Libraries\seekfree_components;..\Hardware) DEBUG PRINT(.\Out_File\ADC.lst) TAB
+                    -S(2) OBJECT(.\Out_File\ADC.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          
+    3          #define L1 ADC_P00
+    4          #define L2 ADC_P01
+    5          #define L3 ADC_P05
+    6          #define L4 ADC_P06
+    7          
+    8          #define BAT_VOL_PIN ADC_P15
+    9          
+   10          #define FILTER_N 5 //滤波深度
+   11          #define BIAS_KP    2.8f  
+   12          #define BIAS_KD    10.0f    
+   13            
+   14          float  L1_Adc,L2_Adc,L3_Adc,L4_Adc,M_Adc; //电感值
+   15          float  adc_deal_last[5];  //储存电感采集值 原始值2个电感  //adc_deal_last[7]
+   16          float AD_Bias1=0,AD_Bias2=0,AD_Bias4,AD_Bias_last;    //差比和算法后的偏差值
+   17            float eleSub = 0;  // 分子
+   18            float eleAdd = 0;  // 分母
+   19            float eleValue = 0;  // 差比和
+   20            float distance_b,distance_a,denominator ;
+   21            float K=0;//电压下降时的动态补偿系数
+   22             
+   23          extern float Variation;
+   24          extern float pwm_L,pwm_R;
+   25          extern float velocity_left,velocity_right;
+   26          extern float distance_L,distance_R,distance_enter;
+   27          
+   28          extern int16 BASE_SPEED;
+   29          
+   30          extern int16 temp_left_pluse;
+   31          extern float L,R;
+   32          
+   33          double Weight_H,Weight_V;
+   34          
+   35          uint16 ad_result = 0;           //引脚电压
+   36          float battery_voltage = 0;     //电池电压
+   37          uint32 temp;
+   38          
+   39          //定义归一化电感的阈值
+   40          #define ADC_MAX  100
+   41          #define ADC_MIN  0
+   42          int16  adc_max[4]={2860,2860,2860,2860};      //归一化电感最大值,左1-左2-右2-右1
+   43          int8  adc_min[4]={0,0,0,0};                  //归一化电感最小值,左1-左2-右2-右1
+   44          
+   45          float debug_L1,debug_L2,debug_L3,debug_L4; //debug_left2,debug_left3
+   46          
+   47            float bias = 0;           //零时保存电感偏差值
+   48            float bias_differential = 0;   //保存电感偏差 - 上一次偏差
+   49            float bias_speed = 0;
+   50          
+   51          
+   52          void Battery()//电池电压检测   battery_voltage
+   53          {
+   54   1        ad_result = adc_once(BAT_VOL_PIN, ADC_12BIT);
+   55   1          temp = (((uint32)ad_result * 5000) / 4096);  
+   56   1        //计算出当前adc引脚的电压 
+C251 COMPILER V5.60.0,  ADC                                                                07/05/25  22:32:51  PAGE 2   
+
+   57   1        //计算公式为 ad_result*VCC/ADC分辨率    VCC单位为mv
+   58   1      
+   59   1            battery_voltage = temp * 0.734-0.32 ;
+   60   1            K = 1250 / battery_voltage; 
+   61   1      //根据引脚电压  和分压电阻的阻值计算电池电压 
+   62   1      //计算公式为   引脚电压*(R2+R3)/R3   R3为接地端电
+   63   1      }
+   64          
+   65          
+   66          
+   67          void ADC_allinit()//初始化所有ADC电磁IO口
+   68          {
+   69   1          adc_init(L1,ADC_SYSclk_DIV_2);
+   70   1          adc_init(L2,ADC_SYSclk_DIV_2);
+   71   1          adc_init(L3,ADC_SYSclk_DIV_2);
+   72   1          adc_init(L4,ADC_SYSclk_DIV_2);
+   73   1          adc_init(BAT_VOL_PIN, ADC_SYSclk_DIV_32);//电池检测
+   74   1      
+   75   1      }
+   76          
+   77          
+   78          void ADC_display()//显示于屏幕上
+   79          {
+   80   1          //在1.14IPS屏幕上显示电感
+   81   1      
+   82   1                ips114_showint32(0*0,  0, L1_Adc,4);
+   83   1                ips114_showint32(10*4, 0, L2_Adc,4);
+   84   1                ips114_showint32(10*8, 0, M_Adc ,4);
+   85   1                ips114_showint32(10*12,0, L3_Adc,4);
+   86   1                ips114_showint32(10*16,0, L4_Adc,4);
+   87   1        
+   88   1                ips114_showint32(0*0,  1,debug_L1,4);
+   89   1                ips114_showint32(10*4, 1,debug_L2,4);
+   90   1                ips114_showint32(10*8, 1,debug_L3,4);
+   91   1                ips114_showint32(10*12,1,debug_L4,4);
+   92   1      
+   93   1            //在1.14IPS屏幕上显示动态权重
+   94   1                ips114_showstr  (0,    2,"Weight_H:");  
+   95   1                ips114_showfloat(7*10,2,Weight_H,2,1);
+   96   1                
+   97   1                ips114_showstr  (130,    2,"Weight_V:");  
+   98   1                ips114_showfloat(20*10,2,Weight_V,2,1);
+   99   1            //在1.14IPS屏幕上显示基础速度
+  100   1                ips114_showstr  (0,    3,"base_speed:");  
+  101   1                ips114_showint16(10*10,3,BASE_SPEED);     
+  102   1            //在1.14IPS屏幕上显示动态位置     
+  103   1                ips114_showstr  (0,    4,"position:");  
+  104   1                ips114_showint32(12*6,4,AD_Bias4,4);  
+  105   1            //在1.14IPS屏幕上显示小车路程     
+  106   1                ips114_showstr  (12*9,    4,"distance:"); 
+  107   1                ips114_showint32(12*15,4,distance_enter,5);         
+  108   1            //在1.14IPS屏幕上显示速度
+  109   1                  ips114_showstr(0,  5,"L:"); 
+  110   1                  ips114_showstr(100,5,"R:"); 
+  111   1            ips114_showint16(2*10,    5, velocity_left );
+  112   1            ips114_showint16(12*10,   5, velocity_right);
+  113   1            //在1.14IPS屏幕上显示PID计算后施加在左右轮的pwm值
+  114   1                  ips114_showstr(0,    6,"pwmL:");  
+  115   1                  ips114_showstr(100,  6,"pwmR:");  
+  116   1                  ips114_showint32(5*10, 6  ,L,5);
+  117   1                  ips114_showint32(15*10,6  ,R,5);
+  118   1            //在1.14IPS屏幕上显示电池电压
+  119   1                  ips114_showstr  (0,   7,"battery:");  
+  120   1                  ips114_showint32(6*10,7,battery_voltage,4);
+  121   1      
+  122   1      }
+C251 COMPILER V5.60.0,  ADC                                                                07/05/25  22:32:51  PAGE 3   
+
+  123          
+  124          
+  125          void ADC_Final_Read_Deal()
+  126          {
+  127   1      
+  128   1        uint8 i;
+  129   1        float filter_buf_L1[FILTER_N];  //左第一个电感储存数组  
+  130   1        float filter_buf_L2[FILTER_N];  //右第一个电感储存数组
+  131   1        float filter_buf_L3[FILTER_N]; 
+  132   1        float filter_buf_L4[FILTER_N];
+  133   1        //--------采样--------------
+  134   1        for(i = 0; i <FILTER_N; i++)   //采值，采样5次 
+  135   1        {
+  136   2          filter_buf_L1[i] =adc_once(L1,ADC_12BIT);
+  137   2          filter_buf_L2[i] =adc_once(L2,ADC_12BIT);  
+  138   2          filter_buf_L3[i] =adc_once(L3,ADC_12BIT); 
+  139   2          filter_buf_L4[i] =adc_once(L4,ADC_12BIT);
+  140   2        }
+  141   1        //调试变量，前期调试电感显示用
+  142   1        debug_L1 = filter_buf_L1[3];
+  143   1        debug_L2 = filter_buf_L2[3];
+  144   1        debug_L3 = filter_buf_L3[3];
+  145   1        debug_L4 = filter_buf_L4[3];
+  146   1        
+  147   1        //--------去极值求平均---------
+  148   1        adc_deal_last[0]= ADC_Del_MaxMin_Average_Filter(filter_buf_L1);  //左1电感最终值      
+  149   1        adc_deal_last[1] =ADC_Del_MaxMin_Average_Filter(filter_buf_L2); //左2电感最终值
+  150   1        adc_deal_last[2] =ADC_Del_MaxMin_Average_Filter(filter_buf_L3); //右2电感最终值
+  151   1        adc_deal_last[3] =ADC_Del_MaxMin_Average_Filter(filter_buf_L4);   //右1电感最终值
+  152   1        
+  153   1        //归一化电感值
+  154   1      
+  155   1      
+  156   1      L1_Adc = (  adc_deal_last[0] - adc_min[0]) / (adc_max[0] - adc_min[0]) * 100.0f;  // 计算归一化值 
+  157   1      L2_Adc = (  adc_deal_last[1] - adc_min[1]) / (adc_max[1] - adc_min[1]) * 100.0f;  // 计算归一化值 
+  158   1      L3_Adc = (  adc_deal_last[2] - adc_min[2]) / (adc_max[2] - adc_min[2]) * 100.0f;  // 计算归一化值 
+  159   1      L4_Adc = (  adc_deal_last[3] - adc_min[3]) / (adc_max[3] - adc_min[3]) * 100.0f;  // 计算归一化值 
+  160   1        
+  161   1        //电感限幅处理
+  162   1        L1_Adc  = ADC_Limit(L1_Adc,ADC_MAX,ADC_MIN);
+  163   1        L2_Adc  = ADC_Limit(L2_Adc,ADC_MAX,ADC_MIN);
+  164   1        L3_Adc  = ADC_Limit(L3_Adc,ADC_MAX,ADC_MIN);
+  165   1        L4_Adc  = ADC_Limit(L4_Adc,ADC_MAX,ADC_MIN);
+  166   1      M_Adc=(L1_Adc+L4_Adc)/2;
+  167   1      
+  168   1      //电感融合
+  169   1      //Calculate_Error();
+  170   1                                 //方案一//
+  171   1      //eleSub =  Weight_H*(L1_Adc - L4_Adc) +  Weight_V*(L2_Adc - L3_Adc);  // 水平差值和垂直差值的叠加
+  172   1      //eleAdd =  Weight_H*( L1_Adc + L4_Adc )+ Weight_V* ( L2_Adc + L3_Adc );  // 电感的综合总和
+  173   1      //eleValue = (eleSub / eleAdd) * 300.0f;  // 偏差值
+  174   1      //AD_Bias4 =eleValue;  //四电感融合    
+  175   1      
+  176   1                                //方案二//
+  177   1      //AD_Bias1 =(L1_Adc-L7_Adc)*100/(L1_Adc+L7_Adc);  //竖直两电感融合 
+  178   1        
+  179   1        
+  180   1                                //方案三    四电感融合//
+  181   1       distance_a = sqrt (L1_Adc * L1_Adc + L2_Adc * L2_Adc);//√L1+L2 
+  182   1       distance_b = sqrt (L3_Adc * L3_Adc + L4_Adc * L4_Adc);// √L6+L7
+  183   1       denominator = distance_a + distance_b;//√L1+L2  + L6+L7
+  184   1      
+  185   1       AD_Bias4 = (distance_a - distance_b) / denominator * 300.0f;
+  186   1      
+  187   1                                 /* 偏差补偿算法*/
+  188   1      //  AD_Bias_last = AD_Bias4;
+C251 COMPILER V5.60.0,  ADC                                                                07/05/25  22:32:51  PAGE 4   
+
+  189   1      //  bias = AD_Bias4;             //从差比和得到的偏差值（全局变量）
+  190   1      //  bias_differential = AD_Bias4 - AD_Bias_last;   //计算两次偏差
+  191   1      //  
+  192   1      //  bias_speed = BIAS_KP * bias + BIAS_KD * bias_differential;    //计算给到电机的偏差，电感偏差乘以一定的
+             -系数
+  193   1      //  bias_speed = fbs_output(bias_speed);
+  194   1      }
+  195          
+  196          
+  197          
+  198          // 函数：动态权重，分配水平循迹和竖直循迹占比 
+  199          double Calculate_Weight(double inductance) 
+  200          { 
+  201   1          double k = 0; 
+  202   1       
+  203   1          if(inductance >= 80)  // L1_Adc >= 80，权重为 100% 
+  204   1          { 
+  205   2              k = 100.0; 
+  206   2          } 
+  207   1          else if (inductance >= 40 && inductance < 80)  // 线性权重 
+  208   1          { 
+  209   2              k = 2.5*inductance - 100.0;  // y=kx+b：根据 (40,0) 和 (80,100) 解二元一次方程组 
+  210   2          } 
+  211   1          else  // M < 40，权重为 0% 
+  212   1          { 
+  213   2              k = 0.0; 
+  214   2          } 
+  215   1           
+  216   1          k *= 0.01;  // 将范围控制在：0.0 ~ 1.0 
+  217   1          return k >= 1.0 ? 1.0 : (k <= 0.0 ? 0.0 : k);  // 将 k 限幅保护在 0.0 ~ 1.0 之间 
+  218   1      } 
+  219           
+  220          void Calculate_Error() 
+  221          { 
+  222   1      
+  223   1          Weight_H = Calculate_Weight(M_Adc);  // M ↑，水平循迹比重 ↑ 
+  224   1          Weight_V = 1.0 - Weight_H; 
+  225   1      }
+  226          
+  227          
+  228          
+  229          /**
+  230            * @brief   取极值滤波函数               
+  231            * @param   读取到的电感数组
+  232            * @param   无
+  233            * @retval  返回去除极值后的平均值        
+  234            */
+  235          float ADC_Del_MaxMin_Average_Filter(float *ADC) //去掉最大值和最小值（传进来的是数组，存储的是电感值）
+  236          {
+  237   1          uint8 i; 
+  238   1          float max,min,average= 0;  //定义极值以及和
+  239   1          uint16 sum = 0; 
+  240   1      
+  241   1          max = ADC[0]; //初始化最小值和最大值
+  242   1          min = ADC[0];
+  243   1      
+  244   1          for(i=0;i<sizeof(ADC);i++) // sizeof(ADC)是传进来的电感数组的长度
+  245   1          {
+  246   2              if(max<ADC[i])  max = ADC[i];  //找出最大的电感
+  247   2              if(min>ADC[i])  min = ADC[i];  //找出最小的电感
+  248   2              sum += ADC[i];  //累加
+  249   2          }
+  250   1          
+  251   1          average =(sum-max-min)/(sizeof(ADC)-2);    //电感的累加值减去最大值和最小值 再求平均
+  252   1          return average;       //将去极值的值传回原函数
+  253   1          
+C251 COMPILER V5.60.0,  ADC                                                                07/05/25  22:32:51  PAGE 5   
+
+  254   1      }
+  255          
+  256          
+  257          
+  258          
+  259          /**
+  260            * @brief  电感归一化限幅函数,见电感最终值限幅在0-100范围内                
+  261            * @param   输入的ADC值
+  262            * @param   限幅最大值
+  263            * @retval  最小值    
+  264            */
+  265          int16 ADC_Limit(int16 in_adc,int8 max,int8 min)
+  266          {
+  267   1        uint16 Adc_Input;
+  268   1        Adc_Input = in_adc;
+  269   1        if(Adc_Input >= max)       Adc_Input = max;
+  270   1        else if(Adc_Input <= min)  Adc_Input = min;
+  271   1        return Adc_Input;
+  272   1      }
+  273          /**
+  274            * @brief  浮点绝对值返回函数                 
+  275            * @param  输入的浮点值
+  276            * @param  无
+  277            * @retval 取绝对值后的浮点返回值         
+  278            */
+  279          float fbs_output(float input)
+  280          {
+  281   1        float output;
+  282   1        if(input>=0)     output = input;
+  283   1        else if(input<0) output = -input;
+  284   1        return output;
+  285   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =      3216     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =       280     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =       198     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

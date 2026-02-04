@@ -1,0 +1,891 @@
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE SEEKFREE_IPS200_SPI
+OBJECT MODULE PLACED IN .\Out_File\SEEKFREE_IPS200_SPI.obj
+COMPILER INVOKED BY: E:\danpianji\STC Keil\C251\BIN\C251.EXE ..\..\Libraries\seekfree_peripheral\SEEKFREE_IPS200_SPI.c L
+                    -ARGE INTR2 FLOAT64 WARNINGLEVEL(3) OPTIMIZE(0,SPEED) BROWSE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_li
+                    -braries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\inc;..\USER\src;..\..\Libraries\seekfree_components;..\Hardw
+                    -are) DEBUG PRINT(.\Out_File\SEEKFREE_IPS200_SPI.lst) TABS(2) OBJECT(.\Out_File\SEEKFREE_IPS200_SPI.obj) 
+
+stmt  level    source
+
+    1          /********************************************************************************************************
+             -*************
+    2           * COPYRIGHT NOTICE
+    3           * Copyright (c) 2018,逐飞科技
+    4           * All rights reserved.
+    5           * 技术讨论QQ群：一群：179029047(已满)  二群：244861897(已满)  三群：824575535
+    6           *
+    7           * 以下所有内容版权均属逐飞科技所有，未经允许不得用于商业用途，
+    8           * 欢迎各位使用并传播本程序，修改内容时必须保留逐飞科技的版权声明。
+    9           *
+   10           * @file          IPS200_SPI
+   11           * @company       成都逐飞科技有限公司
+   12           * @author        逐飞科技(QQ3184284598)
+   13           * @version       查看doc内version文件 版本说明
+   14           * @Software    MDK FOR C251 V5.60
+   15           * @Target core   STC32F12K
+   16           * @Taobao      https://seekfree.taobao.com/
+   17           * @date          2019-11-15
+   18           * @note    
+   19                    接线定义：
+   20                    ------------------------------------ 
+   21                    2.0寸IPS模块管脚       单片机管脚
+   22                    SCL                   查看SEEKFREE_IPS200_SPI.h文件内的IPS200_SCL   宏定义     硬件SPI引�
+             -�不可随意切换
+   23                    SDA                   查看SEEKFREE_IPS200_SPI.h文件内的IPS200_SDA   宏定义     硬件SPI引�
+             -�不可随意切换
+   24                    RES                   查看SEEKFREE_IPS200_SPI.h文件内的IPS200_RST_PIN 宏定义    
+   25                    DC                    查看SEEKFREE_IPS200_SPI.h文件内的IPS200_DC_PIN  宏定义  
+   26                    CS                    查看SEEKFREE_IPS200_SPI.h文件内的IPS200_CS    宏定义     硬件SPI引脚
+             -不可随意切换
+   27                    BL            查看SEEKFREE_IPS200_SPI.h文件内的IPS200_BL_PIN  宏定义
+   28                    
+   29                    电源引脚
+   30                    VCC 3.3V电源
+   31                    GND 电源地
+   32                    最大分辨率320*240
+   33                    ------------------------------------ 
+   34           ********************************************************************************************************
+             -************/
+   35          
+   36          
+   37          #include "SEEKFREE_IPS200_SPI.h"
+   38          #include "SEEKFREE_FONT.h"
+   39          #include "SEEKFREE_FUNCTION.h"
+   40          #include "zf_function.h"
+   41          
+   42          #pragma warning disable = 115
+   43          #pragma warning disable = 186
+   44          
+   45          #include "zf_spi.h"
+   46          #include "zf_delay.h"
+   47          
+   48          static uint16 ips200_pencolor = IPS200_DEFAULT_PENCOLOR;
+   49          static uint16 ips200_bgcolor  = IPS200_DEFAULT_BGCOLOR;
+   50          
+   51          static ips200_type_enum         ips200_display_type = IPS200_TYPE_SPI;
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 2   
+
+   52          static ips200_dir_enum          ips200_display_dir  = IPS200_DEFAULT_DISPLAY_DIR;
+   53          static ips200_font_size_enum    ips200_display_font = IPS200_DEFAULT_DISPLAY_FONT;
+   54          
+   55          static uint16 ips200_x_max = 240;
+   56          static uint16 ips200_y_max = 320;
+   57          
+   58          //-------------------------------------------------------------------------------------------------------
+             -------------
+   59          // 函数简介     IPS200 SPI 写 8bit 数据
+   60          // 参数说明     data            数据
+   61          // 返回参数     void
+   62          // 使用示例     ips200_write_8bit_data_spi(command);
+   63          // 备注信息     内部调用
+   64          //-------------------------------------------------------------------------------------------------------
+             -------------
+   65          void ips200_write_8bit_data_spi(uint8 dat)    
+   66          {
+   67   1        spi_mosi(dat);
+   68   1      
+   69   1      }
+   70          
+   71          //-------------------------------------------------------------------------------------------------------
+             -------------
+   72          // 函数简介     IPS200 SPI 写 16bit 数据
+   73          // 参数说明     data            数据
+   74          // 返回参数     void
+   75          // 使用示例     ips200_write_16bit_data_spi(dat);
+   76          // 备注信息     内部调用
+   77          //-------------------------------------------------------------------------------------------------------
+             -------------
+   78          void ips200_write_16bit_data_spi(uint16 dat)   
+   79          {
+   80   1          uint8 dat1[2];
+   81   1          dat1[0] = dat >> 8;
+   82   1          dat1[1] = (uint8)dat;
+   83   1        
+   84   1        spi_mosi(dat1[0]);  //写入数据  高位在前  低位在后
+   85   1        spi_mosi(dat1[1]);
+   86   1      }
+   87          
+   88          
+   89          //-------------------------------------------------------------------------------------------------------
+             -------------
+   90          // 函数简介     IPS200 写命令
+   91          // 参数说明     command         命令
+   92          // 返回参数     void
+   93          // 使用示例     ips200_write_command(0x2a);
+   94          // 备注信息     内部调用 用户无需关心
+   95          //-------------------------------------------------------------------------------------------------------
+             -------------
+   96          static void ips200_write_command (const uint8 command)
+   97          {
+   98   1      
+   99   1        IPS200_CS(1);
+  100   1        IPS200_CS(0);
+  101   1        IPS200_DC(0);
+  102   1        ips200_write_8bit_data_spi(command);
+  103   1        IPS200_DC(1);
+  104   1        IPS200_CS(1);
+  105   1        IPS200_CS(0);
+  106   1      
+  107   1      }
+  108          
+  109          //-------------------------------------------------------------------------------------------------------
+             -------------
+  110          // 函数简介     IPS200 向液晶屏写 8bit 数据
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 3   
+
+  111          // 参数说明     dat             数据
+  112          // 返回参数     void
+  113          // 使用示例     ips200_write_8bit_data(0x0C);
+  114          // 备注信息     内部调用 用户无需关心
+  115          //-------------------------------------------------------------------------------------------------------
+             -------------
+  116          static void ips200_write_8bit_data (const uint8 dat)
+  117          {
+  118   1        IPS200_CS(0);
+  119   1          IPS200_DC(1);
+  120   1        ips200_write_8bit_data_spi(dat);
+  121   1        IPS200_CS(1);
+  122   1      }
+  123          
+  124          //-------------------------------------------------------------------------------------------------------
+             -------------
+  125          // 函数简介     IPS200 向液晶屏写 16bit 数据
+  126          // 参数说明     dat             数据
+  127          // 返回参数     void
+  128          // 使用示例     ips200_write_16bit_data(x1);
+  129          // 备注信息     内部调用 用户无需关心
+  130          //-------------------------------------------------------------------------------------------------------
+             -------------
+  131          static void ips200_write_16bit_data (const uint16 dat)
+  132          {
+  133   1        IPS200_CS(0);
+  134   1          IPS200_DC(1);
+  135   1        ips200_write_16bit_data_spi(dat);
+  136   1        IPS200_CS(1);
+  137   1      }
+  138          
+  139          //-------------------------------------------------------------------------------------------------------
+             -------------
+  140          // 函数简介     设置显示区域
+  141          // 参数说明     x1              起始x轴坐标
+  142          // 参数说明     y1              起始y轴坐标
+  143          // 参数说明     x2              结束x轴坐标
+  144          // 参数说明     y2              结束y轴坐标
+  145          // 返回参数     void
+  146          // 使用示例     ips200_set_region(0, 0, ips200_x_max - 1, ips200_y_max - 1);
+  147          // 备注信息     内部调用 用户无需关心
+  148          //-------------------------------------------------------------------------------------------------------
+             -------------
+  149          static void ips200_set_region (uint16 x1, uint16 y1, uint16 x2, uint16 y2)
+  150          {
+  151   1      
+  152   1      
+  153   1          ips200_write_command(0x2a);
+  154   1          ips200_write_16bit_data(x1);
+  155   1          ips200_write_16bit_data(x2);
+  156   1          
+  157   1          ips200_write_command(0x2b);
+  158   1          ips200_write_16bit_data(y1);
+  159   1          ips200_write_16bit_data(y2);
+  160   1          
+  161   1          ips200_write_command(0x2c);
+  162   1      }
+  163          
+  164          
+  165          //-------------------------------------------------------------------------------------------------------
+             -------------
+  166          // 函数简介     IPS200 清屏函数
+  167          // 参数说明     void
+  168          // 返回参数     void
+  169          // 使用示例     ips200_clear();
+  170          // 备注信息     将屏幕清空成背景颜色
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 4   
+
+  171          //-------------------------------------------------------------------------------------------------------
+             -------------
+  172          void ips200_clear (void)
+  173          {
+  174   1          uint16 i, j;
+  175   1        IPS200_CS(0);
+  176   1      
+  177   1          ips200_set_region(0, 0, ips200_x_max - 1, ips200_y_max - 1);
+  178   1          for(i = 0; i < ips200_x_max; i ++)
+  179   1          {
+  180   2              for (j = 0; j < ips200_y_max; j ++)
+  181   2              {
+  182   3                  ips200_write_16bit_data(ips200_bgcolor);                 
+  183   3              }
+  184   2          }
+  185   1      
+  186   1        IPS200_CS(1);
+  187   1      
+  188   1      }
+  189          
+  190          //-------------------------------------------------------------------------------------------------------
+             -------------
+  191          // 函数简介     IPS200 屏幕填充函数
+  192          // 参数说明     color           颜色格式 RGB565 或者可以使用 zf_common_font.h 内 rgb565_co
+             -lor_enum 枚举值或者自行写入
+  193          // 返回参数     void
+  194          // 使用示例     ips200_full(RGB565_BLACK);
+  195          // 备注信息     将屏幕填充成指定颜色
+  196          //-------------------------------------------------------------------------------------------------------
+             -------------
+  197          void ips200_full (const uint16 color)
+  198          {
+  199   1          uint16 i, j;
+  200   1      
+  201   1        IPS200_CS(0);
+  202   1      
+  203   1          ips200_set_region(0, 0, ips200_x_max - 1, ips200_y_max - 1);
+  204   1          for(i = 0; i < ips200_x_max; i ++)
+  205   1          {
+  206   2              for (j = 0; j < ips200_y_max; j ++)
+  207   2              {
+  208   3                  ips200_write_16bit_data(color);                 
+  209   3              }
+  210   2          }
+  211   1      
+  212   1        IPS200_CS(1);
+  213   1      
+  214   1      }
+  215          
+  216          //-------------------------------------------------------------------------------------------------------
+             -------------
+  217          // 函数简介     设置显示方向
+  218          // 参数说明     dir             显示方向  参照 zf_device_ips200.h 内 ips200_dir_enum 枚举体
+             -定义
+  219          // 返回参数     void
+  220          // 使用示例     ips200_set_dir(IPS200_PORTAIT);
+  221          // 备注信息     这个函数只有在初始化屏幕之前调用才生效
+  222          //-------------------------------------------------------------------------------------------------------
+             -------------
+  223          void ips200_set_dir (ips200_dir_enum dir)
+  224          {
+  225   1          ips200_display_dir = dir;
+  226   1          if(dir < 2)
+  227   1          {
+  228   2              ips200_x_max = 240;
+  229   2              ips200_y_max = 320;
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 5   
+
+  230   2          }
+  231   1          else
+  232   1          {
+  233   2              ips200_x_max = 320;
+  234   2              ips200_y_max = 240;
+  235   2          }
+  236   1      }
+  237          
+  238          //-------------------------------------------------------------------------------------------------------
+             -------------
+  239          // 函数简介     设置显示字体
+  240          // 参数说明     dir             显示方向  参照 zf_device_ips200.h 内 ips200_font_size_enum 枚
+             -举体定义
+  241          // 返回参数     void
+  242          // 使用示例     ips200_set_font(IPS200_8x16_FONT);
+  243          // 备注信息     字体可以随时自由设置 设置后生效 后续显示就是新的字体大小
+  244          //-------------------------------------------------------------------------------------------------------
+             -------------
+  245          void ips200_set_font (ips200_font_size_enum font)
+  246          {
+  247   1          ips200_display_font = font;
+  248   1      }
+  249          
+  250          //-------------------------------------------------------------------------------------------------------
+             -------------
+  251          // 函数简介     设置显示颜色
+  252          // 参数说明     pen             颜色格式 RGB565 或者可以使用 zf_common_font.h 内 rgb565_co
+             -lor_enum 枚举值或者自行写入
+  253          // 参数说明     bgcolor         颜色格式 RGB565 或者可以使用 zf_common_font.h 内 rgb565_co
+             -lor_enum 枚举值或者自行写入
+  254          // 返回参数     void
+  255          // 使用示例     ips200_set_color(RGB565_RED, RGB565_GRAY);
+  256          // 备注信息     字体颜色和背景颜色也可以随时自由设置 设置后生效
+  257          //-------------------------------------------------------------------------------------------------------
+             -------------
+  258          void ips200_set_color (const uint16 pen, const uint16 bgcolor)
+  259          {
+  260   1          ips200_pencolor = pen;
+  261   1          ips200_bgcolor = bgcolor;
+  262   1      }
+  263          
+  264          //-------------------------------------------------------------------------------------------------------
+             -------------
+  265          // 函数简介     IPS200 画点
+  266          // 参数说明     x               坐标x方向的起点 [0, ips200_x_max-1]
+  267          // 参数说明     y               坐标y方向的起点 [0, ips200_y_max-1]
+  268          // 参数说明     color           颜色格式 RGB565 或者可以使用 zf_common_font.h 内 rgb565_co
+             -lor_enum 枚举值或者自行写入
+  269          // 返回参数     void
+  270          // 使用示例     ips200_draw_point(0, 0, RGB565_RED);            //坐标0,0画一个红色的点
+  271          // 备注信息
+  272          //-------------------------------------------------------------------------------------------------------
+             -------------
+  273          void ips200_draw_point (uint16 x, uint16 y, const uint16 color)
+  274          {
+  275   1      
+  276   1      
+  277   1        IPS200_CS(0);
+  278   1      
+  279   1          ips200_set_region(x, y, x, y);
+  280   1          ips200_write_16bit_data(color);
+  281   1      
+  282   1        IPS200_CS(1);
+  283   1      
+  284   1      }
+  285          
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 6   
+
+  286          //-------------------------------------------------------------------------------------------------------
+             -------------
+  287          // 函数简介     IPS200 画线
+  288          // 参数说明     x_start         坐标x方向的起点 [0, ips200_x_max-1]
+  289          // 参数说明     y_start         坐标y方向的起点 [0, ips200_y_max-1]
+  290          // 参数说明     x_end           坐标x方向的终点 [0, ips200_x_max-1]
+  291          // 参数说明     y_end           坐标y方向的终点 [0, ips200_y_max-1]
+  292          // 参数说明     color           颜色格式 RGB565 或者可以使用 zf_common_font.h 内 rgb565_co
+             -lor_enum 枚举值或者自行写入
+  293          // 返回参数     void
+  294          // 使用示例     ips200_draw_line(0, 0, 10, 10, RGB565_RED);     // 坐标 0,0 到 10,10 画一条红�
+             -��的线
+  295          // 备注信息
+  296          //-------------------------------------------------------------------------------------------------------
+             -------------
+  297          void ips200_draw_line (uint16 x_start, uint16 y_start, uint16 x_end, uint16 y_end, const uint16 color)
+  298          {
+  299   1      
+  300   1          int16 x_dir = (x_start < x_end ? 1 : -1);
+  301   1          int16 y_dir = (y_start < y_end ? 1 : -1);
+  302   1          float temp_rate = 0;
+  303   1          float temp_b = 0;
+  304   1      
+  305   1          do
+  306   1          {
+  307   2              if(x_start != x_end)
+  308   2              {
+  309   3                  temp_rate = (float)(y_start - y_end) / (float)(x_start - x_end);
+  310   3                  temp_b = (float)y_start - (float)x_start * temp_rate;
+  311   3              }
+  312   2              else
+  313   2              {
+  314   3                  while(y_start != y_end)
+  315   3                  {
+  316   4                      ips200_draw_point(x_start, y_start, color);
+  317   4                      y_start += y_dir;
+  318   4                  }
+  319   3                  break;
+  320   3              }
+  321   2          
+  322   2              if((func_abs(y_start - y_end)) > (func_abs(x_start - x_end)))
+  323   2              {
+  324   3                  while(y_start != y_end)
+  325   3                  {
+  326   4                      ips200_draw_point(x_start, y_start, color);
+  327   4                      y_start += y_dir;
+  328   4                      x_start = (int16)(((float)y_start - temp_b) / temp_rate);
+  329   4                  }
+  330   3              }
+  331   2              else
+  332   2              {
+  333   3                  while(x_start != x_end)
+  334   3                  {
+  335   4                      ips200_draw_point(x_start, y_start, color);
+  336   4                      x_start += x_dir;
+  337   4                      y_start = (int16)((float)x_start * temp_rate + temp_b);
+  338   4                  }
+  339   3              }
+  340   2          }while(0);
+  341   1      }
+  342          
+  343          //-------------------------------------------------------------------------------------------------------
+             -------------
+  344          // 函数简介     IPS200 显示字符
+  345          // 参数说明     x               坐标x方向的起点 参数范围 [0, ips200_x_max-1]
+  346          // 参数说明     y               坐标y方向的起点 参数范围 [0, ips200_y_max-1]
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 7   
+
+  347          // 参数说明     dat             需要显示的字符
+  348          // 返回参数     void
+  349          // 使用示例     ips200_show_char(0, 0, 'x');                     // 坐标0,0写一个字符x
+  350          // 备注信息
+  351          //-------------------------------------------------------------------------------------------------------
+             -------------
+  352          void ips200_show_char (uint16 x, uint16 y, const char dat)
+  353          {
+  354   1          uint8 i, j;
+  355   1        uint8 temp_top;
+  356   1        uint8 temp_bottom;
+  357   1      
+  358   1        IPS200_CS(0);
+  359   1      
+  360   1          switch(ips200_display_font)
+  361   1          {
+  362   2      
+  363   2              case IPS200_8X16_FONT:
+  364   2                  for(i = 0; i < 8; i ++)
+  365   2                  {
+  366   3                      ips200_set_region(x + i, y, x + i, y + 15);
+  367   3                      // 减 32 因为是取模是从空格开始取得 空格在 ascii 中序号是 32
+  368   3                      temp_top = ascii_font_8x16[dat - 32][i];
+  369   3                      temp_bottom = ascii_font_8x16[dat - 32][i + 8];
+  370   3                      for(j = 0; j < 8; j ++)
+  371   3                      {
+  372   4                          if(temp_top & 0x01)
+  373   4                          {
+  374   5                              ips200_write_16bit_data(ips200_pencolor);
+  375   5                          }
+  376   4                          else
+  377   4                          {
+  378   5                              ips200_write_16bit_data(ips200_bgcolor);
+  379   5                          }
+  380   4                          temp_top >>= 1;
+  381   4                      }
+  382   3                      for(j = 0; j < 8; j ++)
+  383   3                      {
+  384   4                          if(temp_bottom & 0x01)
+  385   4                          {
+  386   5                              ips200_write_16bit_data(ips200_pencolor);
+  387   5                          }
+  388   4                          else
+  389   4                          {
+  390   5                              ips200_write_16bit_data(ips200_bgcolor);
+  391   5                          }
+  392   4                          temp_bottom >>= 1;
+  393   4                      }
+  394   3                  }
+  395   2                  break;
+  396   2              case IPS200_16X16_FONT:
+  397   2                  // 暂不支持
+  398   2                  break;
+  399   2          }
+  400   1      
+  401   1        IPS200_CS(1);
+  402   1      
+  403   1      }
+  404          
+  405          //-------------------------------------------------------------------------------------------------------
+             -------------
+  406          // 函数简介     IPS200 显示字符串
+  407          // 参数说明     x               坐标x方向的起点 参数范围 [0, ips200_x_max-1]
+  408          // 参数说明     y               坐标y方向的起点 参数范围 [0, ips200_y_max-1]
+  409          // 参数说明     dat             需要显示的字符串
+  410          // 返回参数     void
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 8   
+
+  411          // 使用示例     ips200_show_string(0, 0, "seekfree");
+  412          // 备注信息
+  413          //-------------------------------------------------------------------------------------------------------
+             -------------
+  414          void ips200_show_string (uint16 x, uint16 y, const char dat[])
+  415          {
+  416   1      
+  417   1          uint16 j = 0;
+  418   1          while(dat[j] != '\0')
+  419   1          {
+  420   2              switch(ips200_display_font)
+  421   2              {
+  422   3      
+  423   3                  case IPS200_8X16_FONT:
+  424   3                      ips200_show_char(x + 8 * j, y, dat[j]);
+  425   3                      j ++;
+  426   3                      break;
+  427   3                  case IPS200_16X16_FONT:
+  428   3                      // 暂不支持
+  429   3                      break;
+  430   3              }
+  431   2          }
+  432   1      }
+  433          
+  434          //-------------------------------------------------------------------------------------------------------
+             -------------
+  435          // 函数简介     IPS200 显示32位有符号 (去除整数部分无效的0)
+  436          // 参数说明     x               坐标x方向的起点 参数范围 [0, ips200_x_max-1]
+  437          // 参数说明     y               坐标y方向的起点 参数范围 [0, ips200_y_max-1]
+  438          // 参数说明     dat             需要显示的变量 数据类型 int32
+  439          // 参数说明     num             需要显示的位数 最高10位  不包含正负号
+  440          // 返回参数     void
+  441          // 使用示例     ips200_show_int(0, 0, x, 3);                    // x 可以为 int32 int16 int8 类�
+             -�
+  442          // 备注信息     负数会显示一个 ‘-’号   正数显示一个空格
+  443          //-------------------------------------------------------------------------------------------------------
+             -------------
+  444          void ips200_show_int (uint16 x, uint16 y, const int32 dat, uint8 num)
+  445          {
+  446   1      
+  447   1      
+  448   1          int32 dat_temp = dat;
+  449   1          int32 offset = 1;
+  450   1          char data_buffer[12];
+  451   1      
+  452   1          memset(data_buffer, 0, 12);
+  453   1          memset(data_buffer, ' ', num+1);
+  454   1      
+  455   1          if(num < 10)
+  456   1          {
+  457   2              for(; num > 0; num --)
+  458   2              {
+  459   3                  offset *= 10;
+  460   3              }
+  461   2              dat_temp %= offset;
+  462   2          }
+  463   1          func_int_to_str(data_buffer, dat_temp);
+  464   1          ips200_show_string(x, y, (const char *)&data_buffer);
+  465   1      }
+  466          
+  467          //-------------------------------------------------------------------------------------------------------
+             -------------
+  468          // 函数简介     IPS200 显示32位无符号 (去除整数部分无效的0)
+  469          // 参数说明     x               坐标x方向的起点 参数范围 [0, IPS200_x_max-1]
+  470          // 参数说明     y               坐标y方向的起点 参数范围 [0, IPS200_y_max-1]
+  471          // 参数说明     dat             需要显示的变量 数据类型 uint32
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 9   
+
+  472          // 参数说明     num             需要显示的位数 最高10位  不包含正负号
+  473          // 返回参数     void
+  474          // 使用示例     ips200_show_uint(0, 0, x, 3);                   // x 可以为 uint32 uint16 uint8 �
+             -�型
+  475          // 备注信息
+  476          //-------------------------------------------------------------------------------------------------------
+             -------------
+  477          void ips200_show_uint (uint16 x, uint16 y, const uint32 dat, uint8 num)
+  478          {
+  479   1          uint32 dat_temp = dat;
+  480   1          int32 offset = 1;
+  481   1          char data_buffer[12];
+  482   1          memset(data_buffer, 0, 12);
+  483   1          memset(data_buffer, ' ', num);
+  484   1      
+  485   1          if(num < 10)
+  486   1          {
+  487   2              for(; num > 0; num --)
+  488   2              {
+  489   3                  offset *= 10;
+  490   3              }
+  491   2              dat_temp %= offset;
+  492   2          }
+  493   1          func_uint_to_str(data_buffer, dat_temp);
+  494   1          ips200_show_string(x, y, (const char *)&data_buffer);
+  495   1      }
+  496          
+  497          //-------------------------------------------------------------------------------------------------------
+             -------------
+  498          // 函数简介     IPS200 显示浮点数(去除整数部分无效的0)
+  499          // 参数说明     x               坐标x方向的起点 参数范围 [0, ips200_x_max-1]
+  500          // 参数说明     y               坐标y方向的起点 参数范围 [0, ips200_y_max-1]
+  501          // 参数说明     dat             需要显示的变量，数据类型float或double
+  502          // 参数说明     num             整数位显示长度   最高8位
+  503          // 参数说明     pointnum        小数位显示长度   最高6位
+  504          // 返回参数     void
+  505          // 使用示例     ips200_show_float(0, 0, x, 2, 3);               // 显示浮点数   整数显示2位
+             -   小数显示三位
+  506          // 备注信息     特别注意当发现小数部分显示的值与你写入的值不一样的时候，
+  507          //              可能是由于浮点数精度丢失问题导致的，这并不是显示函数的问题�
+             -�
+  508          //              有关问题的详情，请自行百度学习   浮点数精度丢失问题。
+  509          //              负数会显示一个 ‘-’号   正数显示一个空格
+  510          //-------------------------------------------------------------------------------------------------------
+             -------------
+  511          void ips200_show_float (uint16 x, uint16 y, const double dat, uint8 num, uint8 pointnum)
+  512          {
+  513   1      
+  514   1          double dat_temp = dat;
+  515   1          double offset = 1.0;
+  516   1          char data_buffer[17];
+  517   1          memset(data_buffer, 0, 17);
+  518   1          memset(data_buffer, ' ', num+pointnum+2);
+  519   1      
+  520   1          if(num < 10)
+  521   1          {
+  522   2              for(; num > 0; num --)
+  523   2              {
+  524   3                  offset *= 10;
+  525   3              }
+  526   2              dat_temp = dat_temp - ((int)dat_temp / (int)offset) * offset;
+  527   2          }
+  528   1          func_double_to_str(data_buffer, dat_temp, pointnum);
+  529   1          ips200_show_string(x, y, data_buffer);
+  530   1      }
+  531          
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 10  
+
+  532          
+  533          
+  534          
+  535          //-------------------------------------------------------------------------------------------------------
+             -------------
+  536          // 函数简介     IPS200 显示波形
+  537          // 参数说明     x               坐标x方向的起点 参数范围 [0, ips200_x_max-1]
+  538          // 参数说明     y               坐标y方向的起点 参数范围 [0, ips200_y_max-1]
+  539          // 参数说明     *wave           波形数组指针
+  540          // 参数说明     width           波形实际宽度
+  541          // 参数说明     value_max       波形实际最大值
+  542          // 参数说明     dis_width       波形显示宽度 参数范围 [0, ips200_x_max]
+  543          // 参数说明     dis_value_max   波形显示最大值 参数范围 [0, ips200_y_max]
+  544          // 返回参数     void
+  545          // 使用示例     ips200_show_wave(0, 0, data, 128, 64, 64, 32);
+  546          // 备注信息
+  547          //-------------------------------------------------------------------------------------------------------
+             -------------
+  548          void ips200_show_wave (uint16 x, uint16 y, const uint16 *wave, uint16 width, uint16 value_max, uint16 dis
+             -_width, uint16 dis_value_max)
+  549          {
+  550   1      
+  551   1          uint32 i = 0, j = 0;
+  552   1          uint32 width_index = 0, value_max_index = 0;
+  553   1      
+  554   1      
+  555   1        IPS200_CS(0);
+  556   1      
+  557   1          ips200_set_region(x, y, x + dis_width - 1, y + dis_value_max - 1);          // 设置显示区域
+  558   1          for(i = 0; i < dis_value_max; i ++)
+  559   1          {
+  560   2              for(j = 0; j < dis_width; j ++)
+  561   2              {
+  562   3                  ips200_write_16bit_data(ips200_bgcolor); 
+  563   3              }
+  564   2          }
+  565   1      
+  566   1        IPS200_CS(1);
+  567   1      
+  568   1      
+  569   1          for(i = 0; i < dis_width; i ++)
+  570   1          {
+  571   2              width_index = i * width / dis_width;
+  572   2              value_max_index = *(wave + width_index) * (dis_value_max - 1) / value_max;
+  573   2              ips200_draw_point(i + x, (dis_value_max - 1) - value_max_index + y, ips200_pencolor);
+  574   2          }
+  575   1      }
+  576          
+  577          //-------------------------------------------------------------------------------------------------------
+             -------------
+  578          // 函数简介     汉字显示
+  579          // 参数说明     x               坐标x方向的起点 参数范围 [0, ips200_x_max-1]
+  580          // 参数说明     y               坐标y方向的起点 参数范围 [0, ips200_y_max-1]
+  581          // 参数说明     size            取模的时候设置的汉字字体大小 也就是一个汉字占�
+             -�的点阵长宽为多少个点 取模的时候需要长宽是一样的
+  582          // 参数说明     *chinese_buffer 需要显示的汉字数组
+  583          // 参数说明     number          需要显示多少位
+  584          // 参数说明     color           颜色格式 RGB565 或者可以使用 zf_common_font.h 内 rgb565_co
+             -lor_enum 枚举值或者自行写入
+  585          // 返回参数     void
+  586          // 使用示例     ips200_show_chinese(0, 0, 16, chinese_test[0], 4, RGB565_RED);//显示font文件里�
+             -�的 示例
+  587          // 备注信息     使用PCtoLCD2002软件取模           阴码、逐行式、顺向   16*16
+  588          //-------------------------------------------------------------------------------------------------------
+             -------------
+  589          void ips200_show_chinese (uint16 x, uint16 y, uint8 size, const uint8 *chinese_buffer, uint8 number, cons
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 11  
+
+             -t uint16 color)
+  590          {
+  591   1      
+  592   1      
+  593   1          int i, j, k;
+  594   1          uint8 temp, temp1, temp2;
+  595   1          const uint8 *p_data;
+  596   1          
+  597   1          temp2 = size / 8;
+  598   1          
+  599   1      
+  600   1        IPS200_CS(0);
+  601   1      
+  602   1          ips200_set_region(x, y, number * size - 1 + x, y + size - 1);
+  603   1          
+  604   1          for(i = 0; i < size; i ++)
+  605   1          {
+  606   2              temp1 = number;
+  607   2              p_data = chinese_buffer + i * temp2;
+  608   2              while(temp1 --)
+  609   2              {
+  610   3                  for(k = 0; k < temp2; k ++)
+  611   3                  {
+  612   4                      for(j = 8; j > 0; j --)
+  613   4                      {
+  614   5                          temp = (*p_data >> (j - 1)) & 0x01;
+  615   5                          if(temp)
+  616   5                          {
+  617   6                              ips200_write_16bit_data(color);
+  618   6                          }
+  619   5                          else
+  620   5                          {
+  621   6                              ips200_write_16bit_data(ips200_bgcolor);
+  622   6                          }
+  623   5                      }
+  624   4                      p_data ++;
+  625   4                  }
+  626   3                  p_data = p_data - temp2 + temp2 * size;
+  627   3              }   
+  628   2          }
+  629   1      
+  630   1        IPS200_CS(1);
+  631   1      
+  632   1      }
+  633          
+  634          //-------------------------------------------------------------------------------------------------------
+             -------------
+  635          // 函数简介     2寸 IPS液晶初始化
+  636          // 参数说明     type_select     两寸屏接口类型 IPS200_TYPE_SPI 为 SPI 接口串口两寸屏 I
+             -PS200_TYPE_PARALLEL8 为 8080 协议八位并口两寸屏
+  637          // 返回参数     void
+  638          // 使用示例     ips200_init(IPS200_TYPE_PARALLEL8);
+  639          // 备注信息
+  640          //-------------------------------------------------------------------------------------------------------
+             -------------
+  641          void ips200_init_spi ()
+  642          {
+  643   1        IPS200_BL(1);
+  644   1        IPS200_DC(0);
+  645   1        IPS200_RST(0);
+  646   1        
+  647   1      
+  648   1        spi_init(IPS200_SPIN_PIN, IPS200_SCL_PIN, IPS200_SDA_PIN, IPS200_SDA_IN_PIN, 0, MASTER, SPI_SYSclk_DIV_2
+             -);
+  649   1      
+  650   1      
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 12  
+
+  651   1        
+  652   1      
+  653   1          ips200_set_dir(ips200_display_dir);
+  654   1          ips200_set_color(ips200_pencolor, ips200_bgcolor);
+  655   1      
+  656   1          
+  657   1          IPS200_BL(1);
+  658   1          IPS200_RST(0);  
+  659   1          delay_ms(5);
+  660   1          IPS200_RST(1);      
+  661   1          delay_ms(120);
+  662   1          
+  663   1      
+  664   1        IPS200_CS(0);
+  665   1      
+  666   1          ips200_write_command(0x11);
+  667   1          delay_ms(120);
+  668   1      
+  669   1          ips200_write_command(0x36);
+  670   1          if(ips200_display_dir == 0)
+  671   1          {
+  672   2              ips200_write_8bit_data(0x00);
+  673   2          }
+  674   1          else if(ips200_display_dir == 1)
+  675   1          {
+  676   2              ips200_write_8bit_data(0xC0);
+  677   2          }
+  678   1          else if(ips200_display_dir == 2)
+  679   1          {
+  680   2              ips200_write_8bit_data(0x70);
+  681   2          }
+  682   1          else
+  683   1          {
+  684   2              ips200_write_8bit_data(0xA0);
+  685   2          }
+  686   1      
+  687   1          ips200_write_command(0x3A);            
+  688   1          ips200_write_8bit_data(0x05);
+  689   1          
+  690   1          ips200_write_command(0xB2);            
+  691   1          ips200_write_8bit_data(0x0C);
+  692   1          ips200_write_8bit_data(0x0C); 
+  693   1          ips200_write_8bit_data(0x00); 
+  694   1          ips200_write_8bit_data(0x33); 
+  695   1          ips200_write_8bit_data(0x33);           
+  696   1      
+  697   1          ips200_write_command(0xB7);            
+  698   1          ips200_write_8bit_data(0x35);
+  699   1      
+  700   1          ips200_write_command(0xBB);            
+  701   1          ips200_write_8bit_data(0x29);                                               // 32 Vcom=1.35V
+  702   1                                                                  
+  703   1          ips200_write_command(0xC2);            
+  704   1          ips200_write_8bit_data(0x01);
+  705   1      
+  706   1          ips200_write_command(0xC3);            
+  707   1          ips200_write_8bit_data(0x19);                                               // GVDD=4.8V 
+  708   1                                                                  
+  709   1          ips200_write_command(0xC4);            
+  710   1          ips200_write_8bit_data(0x20);                                               // VDV, 0x20:0v
+  711   1      
+  712   1          ips200_write_command(0xC5);            
+  713   1          ips200_write_8bit_data(0x1A);                                               // VCOM Offset Set
+  714   1      
+  715   1          ips200_write_command(0xC6);            
+  716   1          ips200_write_8bit_data(0x01F);                                              // 0x0F:60Hz          
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 13  
+
+  717   1      
+  718   1          ips200_write_command(0xD0);            
+  719   1          ips200_write_8bit_data(0xA4);
+  720   1          ips200_write_8bit_data(0xA1);                                                                        
+             -                                                                                                                   
+  721   1                      
+  722   1          ips200_write_command(0xE0);     
+  723   1          ips200_write_8bit_data(0xD0);   
+  724   1          ips200_write_8bit_data(0x08);   
+  725   1          ips200_write_8bit_data(0x0E);   
+  726   1          ips200_write_8bit_data(0x09);   
+  727   1          ips200_write_8bit_data(0x09);   
+  728   1          ips200_write_8bit_data(0x05);   
+  729   1          ips200_write_8bit_data(0x31);   
+  730   1          ips200_write_8bit_data(0x33);   
+  731   1          ips200_write_8bit_data(0x48);   
+  732   1          ips200_write_8bit_data(0x17);   
+  733   1          ips200_write_8bit_data(0x14);   
+  734   1          ips200_write_8bit_data(0x15);   
+  735   1          ips200_write_8bit_data(0x31);   
+  736   1          ips200_write_8bit_data(0x34);   
+  737   1      
+  738   1          ips200_write_command(0xE1);     
+  739   1          ips200_write_8bit_data(0xD0);   
+  740   1          ips200_write_8bit_data(0x08);   
+  741   1          ips200_write_8bit_data(0x0E);   
+  742   1          ips200_write_8bit_data(0x09);   
+  743   1          ips200_write_8bit_data(0x09); 
+  744   1          ips200_write_8bit_data(0x15);   
+  745   1          ips200_write_8bit_data(0x31);   
+  746   1          ips200_write_8bit_data(0x33);   
+  747   1          ips200_write_8bit_data(0x48);   
+  748   1          ips200_write_8bit_data(0x17);   
+  749   1          ips200_write_8bit_data(0x14);   
+  750   1          ips200_write_8bit_data(0x15);   
+  751   1          ips200_write_8bit_data(0x31);   
+  752   1          ips200_write_8bit_data(0x34);   
+  753   1      
+  754   1          ips200_write_command(0x21);
+  755   1          
+  756   1          ips200_write_command(0x29);
+  757   1      
+  758   1        IPS200_CS(1);
+  759   1      
+  760   1      
+  761   1          ips200_clear();                                                             // 初始化为白屏
+  762   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =      4010     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =       258     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        49     ------
+C251 COMPILER V5.60.0,  SEEKFREE_IPS200_SPI                                                27/04/25  21:13:13  PAGE 14  
+
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,61 @@
+C251 COMPILER V5.60.0,  delay                                                              16/04/25  15:10:09  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE delay
+OBJECT MODULE PLACED IN .\Out_File\delay.obj
+COMPILER INVOKED BY: E:\danpianji\STC Keil\C251\BIN\C251.EXE ..\Hardware\delay.c LARGE INTR2 FLOAT64 WARNINGLEVEL(3) OPT
+                    -IMIZE(0,SPEED) BROWSE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_perip
+                    -heral;..\CODE;..\USER\inc;..\USER\src;..\..\Libraries\seekfree_components;..\Hardware) DEBUG PRINT(.\Out_File\delay.lst)
+                    - TABS(2) OBJECT(.\Out_File\delay.obj) 
+
+stmt  level    source
+
+    1          #include "delay.h"
+    2          #include "headfile.h"
+    3            
+    4          
+    5          void Delay100ms()   //@24.000MHz
+    6          {
+    7   1        unsigned long i;
+    8   1      
+    9   1        _nop_();
+   10   1        _nop_();
+   11   1        i = 599998UL;
+   12   1        while (i) i--;
+   13   1      }
+   14          
+   15          void Delay10ms()    //@24.000MHz
+   16          {
+   17   1        unsigned long i;
+   18   1      
+   19   1        _nop_();
+   20   1        _nop_();
+   21   1        _nop_();
+   22   1        i = 59998UL;
+   23   1        while (i) i--;
+   24   1      }
+   25          
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =       117     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =         8     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =    ------     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

@@ -1,0 +1,117 @@
+C251 COMPILER V5.60.0,  Motor                                                              07/05/25  22:32:51  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE Motor
+OBJECT MODULE PLACED IN .\Out_File\Motor.obj
+COMPILER INVOKED BY: E:\danpianji\STC Keil\C251\BIN\C251.EXE ..\Hardware\Motor.c LARGE INTR2 FLOAT64 WARNINGLEVEL(3) OPT
+                    -IMIZE(0,SPEED) BROWSE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_perip
+                    -heral;..\CODE;..\USER\inc;..\USER\src;..\..\Libraries\seekfree_components;..\Hardware) DEBUG PRINT(.\Out_File\Motor.lst)
+                    - TABS(2) OBJECT(.\Out_File\Motor.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          
+    3          void Motor_init()
+    4          {
+    5   1        pwm_init(PWM_1, 17000, 0);  //初始化PWM1  使用P60引脚  初始化频率为17Khz
+    6   1        pwm_init(PWM_2, 17000, 0);  //初始化PWM2  使用P62引脚  初始化频率为17Khz
+    7   1        
+    8   1        gpio_mode(P6_4, GPO_PP);  // P64引脚设置为推挽输出
+    9   1        gpio_mode(P6_0, GPO_PP);  // P60引脚设置为推挽输出
+   10   1      P64=0;
+   11   1      P60=0;
+   12   1      }
+   13          
+   14          /**
+   15            * @brief  左电机控制                
+   16            * @param  左电机计算出来的占空比
+   17            * @param  无
+   18            * @retval 无       
+   19            */
+   20          void Motor1_SetSpeed(float PWM_Left)
+   21          {
+   22   1      
+   23   1                if(PWM_Left >= 0) //正转
+   24   1              {
+   25   2            DIR_1 = 0;
+   26   2            pwm_duty(PWM_1, PWM_Left*10);
+   27   2            
+   28   2              }
+   29   1              
+   30   1              else         //反转
+   31   1              {
+   32   2            DIR_1 = 1;
+   33   2            pwm_duty(PWM_1, -PWM_Left*10);    
+   34   2              }
+   35   1      }
+   36          
+   37          /**
+   38            * @brief  右电机控制                
+   39            * @param  右电机计算出来的PWM
+   40            * @param  无
+   41            * @retval 无        
+   42            */
+   43          void Motor2_SetSpeed(float PWM_Right)
+   44          {
+   45   1      
+   46   1                if(PWM_Right >= 0) //正转
+   47   1              {
+   48   2            DIR_2 = 0;
+   49   2            pwm_duty(PWM_2, PWM_Right*10);
+   50   2            
+   51   2              }
+   52   1              else         //反转
+   53   1              {
+   54   2            DIR_2 = 1;
+   55   2            pwm_duty(PWM_2, -PWM_Right*10);   
+   56   2              }
+C251 COMPILER V5.60.0,  Motor                                                              07/05/25  22:32:51  PAGE 2   
+
+   57   1      }
+   58          
+   59          void Motor_go()
+   60          {
+   61   1      pwm_duty(PWMA_CH4P_P66,1000);
+   62   1      pwm_duty(PWMA_CH2P_P62,1000);
+   63   1      P64=0;//dir1
+   64   1      P60=0;
+   65   1      }
+   66          void right()
+   67          {
+   68   1      pwm_duty(PWMA_CH4P_P66,1400);
+   69   1      pwm_duty(PWMA_CH2P_P62,1000);
+   70   1      P64=0;//dir1
+   71   1      P60=0;
+   72   1      }
+   73          void left()
+   74          {
+   75   1      pwm_duty(PWMA_CH4P_P66,1000);
+   76   1      pwm_duty(PWMA_CH2P_P62,1400);
+   77   1      P64=0;//dir1
+   78   1      P60=0;
+   79   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =       380     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =         8     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =    ------     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

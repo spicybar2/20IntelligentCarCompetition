@@ -1,0 +1,395 @@
+C251 COMPILER V5.60.0,  SEEKFREE_DL1B                                                      27/04/25  21:13:12  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE SEEKFREE_DL1B
+OBJECT MODULE PLACED IN .\Out_File\SEEKFREE_DL1B.obj
+COMPILER INVOKED BY: E:\danpianji\STC Keil\C251\BIN\C251.EXE ..\..\Libraries\seekfree_peripheral\SEEKFREE_DL1B.c LARGE I
+                    -NTR2 FLOAT64 WARNINGLEVEL(3) OPTIMIZE(0,SPEED) BROWSE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_librarie
+                    -s;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\inc;..\USER\src;..\..\Libraries\seekfree_components;..\Hardware) D
+                    -EBUG PRINT(.\Out_File\SEEKFREE_DL1B.lst) TABS(2) OBJECT(.\Out_File\SEEKFREE_DL1B.obj) 
+
+stmt  level    source
+
+    1          /********************************************************************************************************
+             -*************
+    2          * MM32F527X-E9P Opensourec Library 即（MM32F527X-E9P 开源库）是一个基于官方 SDK 接口的第
+             -三方开源库
+    3          * Copyright (c) 2022 SEEKFREE 逐飞科技
+    4          *
+    5          * 本文件是 MM32F527X-E9P 开源库的一部分
+    6          *
+    7          * MM32F527X-E9P 开源库 是免费软件
+    8          * 您可以根据自由软件基金会发布的 GPL（GNU General Public License，即 GNU通用公共许
+             -可证）的条款
+    9          * 即 GPL 的第3版（即 GPL3.0）或（您选择的）任何后来的版本，重新发布和/或修�
+             -�它
+   10          *
+   11          * 本开源库的发布是希望它能发挥作用，但并未对其作任何的保证
+   12          * 甚至没有隐含的适销性或适合特定用途的保证
+   13          * 更多细节请参见 GPL
+   14          *
+   15          * 您应该在收到本开源库的同时收到一份 GPL 的副本
+   16          * 如果没有，请参阅<https://www.gnu.org/licenses/>
+   17          *
+   18          * 额外注明：
+   19          * 本开源库使用 GPL3.0 开源许可证协议 以上许可申明为译文版本
+   20          * 许可申明英文版在 libraries/doc 文件夹下的 GPL3_permission_statement.txt 文件中
+   21          * 许可证副本在 libraries 文件夹下 即该文件夹下的 LICENSE 文件
+   22          * 欢迎各位使用并传播本程序 但修改内容时必须保留逐飞科技的版权声明（即本
+             -声明）
+   23          *
+   24          * 文件名称          zf_device_dl1b
+   25          * 公司名称          成都逐飞科技有限公司
+   26          * 版本信息          查看 libraries/doc 文件夹内 version 文件 版本说明
+   27          * 开发环境          MDK 5.37
+   28          * 适用平台          MM32F527X_E9P
+   29          * 店铺链接          https://seekfree.taobao.com/
+   30          *
+   31          * 修改记录
+   32          * 日期              作者                备注
+   33          * 2022-08-10        Teternal            first version
+   34          *********************************************************************************************************
+             -***********/
+   35          /********************************************************************************************************
+             -*************
+   36          * 接线定义：
+   37          *                   ------------------------------------
+   38          *                   模块管脚            单片机管脚
+   39          *                   SCL                 查看 zf_device_dl1b.h 中 DL1B_SCL_PIN  宏定义
+   40          *                   SDA                 查看 zf_device_dl1b.h 中 DL1B_SDA_PIN  宏定义
+   41          *                   XS                  查看 zf_device_dl1b.h 中 DL1B_XS_PIN  宏定义
+   42          *                   VCC                 5V 电源
+   43          *                   GND                 电源地
+   44          *                   ------------------------------------
+   45          *********************************************************************************************************
+             -***********/
+   46          
+   47          #include "zf_delay.h"
+   48          #include "SEEKFREE_DL1B.h"
+C251 COMPILER V5.60.0,  SEEKFREE_DL1B                                                      27/04/25  21:13:12  PAGE 2   
+
+   49          #include "SEEKFREE_CONFIG.h"
+   50          
+   51          uint8 dl1b_init_flag = 0;
+   52          uint8 dl1b_finsh_flag = 0;
+   53          uint16 dl1b_distance_mm = 8192;
+   54          
+   55          
+   56          
+   57          #define dl1b_transfer_8bit_array(tdata, tlen, rdata, rlen)      (dl1b_iic_transfer_8bit_array((tdata), (t
+             -len), (rdata), (rlen)))
+   58          
+   59          
+   60          #define GET_DL1B_SDA          DL1B_SDA_PIN
+   61          #define DL1B_SDA_LOW()            DL1B_SDA_PIN = 0    //IO口输出低电平
+   62          #define DL1B_SDA_HIGH()           DL1B_SDA_PIN = 1    //IO口输出高电平
+   63          
+   64          #define DL1B_SCL_LOW()            DL1B_SCL_PIN = 0    //IO口输出低电平
+   65          #define DL1B_SCL_HIGH()           DL1B_SCL_PIN = 1    //IO口输出高电平
+   66          
+   67          #define ack 1      //主应答
+   68          #define no_ack 0   //从应答  
+   69          
+   70          //-------------------------------------------------------------------------------------------------------
+             -------------
+   71          //  @brief      模拟IIC延时
+   72          //  @return     void
+   73          //  @since      v1.0
+   74          //  Sample usage:       如果IIC通讯失败可以尝试增加j的值
+   75          //-------------------------------------------------------------------------------------------------------
+             -------------
+   76          static void dl1b_simiic_delay(void)
+   77          {
+   78   1          uint16 edata j=DL1B_SOFT_IIC_DELAY;
+   79   1          while(j--);
+   80   1      }
+   81          
+   82          //内部使用，用户无需调用
+   83          static void dl1b_simiic_start(void)
+   84          {
+   85   1          DL1B_SDA_HIGH();
+   86   1          DL1B_SCL_HIGH();
+   87   1          dl1b_simiic_delay();
+   88   1          DL1B_SDA_LOW();
+   89   1          dl1b_simiic_delay();
+   90   1          DL1B_SCL_LOW();
+   91   1      }
+   92          
+   93          //内部使用，用户无需调用
+   94          static void dl1b_simiic_stop(void)
+   95          {
+   96   1          DL1B_SDA_LOW();
+   97   1          DL1B_SCL_LOW();
+   98   1          dl1b_simiic_delay();
+   99   1          DL1B_SCL_HIGH();
+  100   1          dl1b_simiic_delay();
+  101   1          DL1B_SDA_HIGH();
+  102   1          dl1b_simiic_delay();
+  103   1      }
+  104          
+  105          //主应答(包含ack:SDA=0和no_ack:SDA=0)
+  106          //内部使用，用户无需调用
+  107          static void dl1b_simiic_sendack(unsigned char ack_dat)
+  108          {
+  109   1          DL1B_SCL_LOW();
+  110   1          dl1b_simiic_delay();
+  111   1          if(ack_dat) DL1B_SDA_LOW();
+C251 COMPILER V5.60.0,  SEEKFREE_DL1B                                                      27/04/25  21:13:12  PAGE 3   
+
+  112   1          else      DL1B_SDA_HIGH();
+  113   1          DL1B_SCL_HIGH();
+  114   1          dl1b_simiic_delay();
+  115   1          DL1B_SCL_LOW();
+  116   1          dl1b_simiic_delay();
+  117   1      }
+  118          
+  119          
+  120          static int dl1b_sccb_waitack(void)
+  121          {
+  122   1          DL1B_SCL_LOW();
+  123   1          dl1b_simiic_delay();
+  124   1          DL1B_SCL_HIGH();
+  125   1          dl1b_simiic_delay();
+  126   1          if(GET_DL1B_SDA)           //应答为高电平，异常，通信失败
+  127   1          {
+  128   2              DL1B_SCL_LOW();
+  129   2              return 0;
+  130   2          }
+  131   1          DL1B_SCL_LOW();
+  132   1          dl1b_simiic_delay();
+  133   1          return 1;
+  134   1      }
+  135          
+  136          //字节发送程序
+  137          //发送c(可以是数据也可是地址)，送完后接收从应答
+  138          //不考虑从应答位
+  139          //内部使用，用户无需调用
+  140          static void dl1b_send_ch(uint8 c)
+  141          {
+  142   1          uint8 edata i = 8;
+  143   1          while(i--)
+  144   1          {
+  145   2              if(c & 0x80)  DL1B_SDA_HIGH();//SDA 输出数据
+  146   2              else      DL1B_SDA_LOW();
+  147   2              c <<= 1;
+  148   2              dl1b_simiic_delay();
+  149   2              DL1B_SCL_HIGH();                //SCL 拉高，采集信号
+  150   2              dl1b_simiic_delay();
+  151   2              DL1B_SCL_LOW();                //SCL 时钟线拉低
+  152   2          }
+  153   1          dl1b_sccb_waitack();
+  154   1      }
+  155          
+  156          
+  157          //字节接收程序
+  158          //接收器件传来的数据，此程序应配合|主应答函数|使用
+  159          //内部使用，用户无需调用
+  160          static uint8 dl1b_read_ch(uint8 ack_x)
+  161          {
+  162   1          uint8 edata i;
+  163   1          uint8 edata c;
+  164   1          c=0;
+  165   1          DL1B_SCL_LOW();
+  166   1          dl1b_simiic_delay();
+  167   1          DL1B_SDA_HIGH();
+  168   1          for(i=0; i<8; i++)
+  169   1          {
+  170   2              dl1b_simiic_delay();
+  171   2              DL1B_SCL_LOW();         //置时钟线为低，准备接收数据位
+  172   2              dl1b_simiic_delay();
+  173   2              DL1B_SCL_HIGH();         //置时钟线为高，使数据线上数据有效
+  174   2              dl1b_simiic_delay();
+  175   2              c<<=1;
+  176   2              if(GET_DL1B_SDA)
+  177   2              {
+C251 COMPILER V5.60.0,  SEEKFREE_DL1B                                                      27/04/25  21:13:12  PAGE 4   
+
+  178   3                  c+=1;   //读数据位，将接收的数据存c
+  179   3              }
+  180   2          }
+  181   1          DL1B_SCL_LOW();
+  182   1          dl1b_simiic_delay();
+  183   1          dl1b_simiic_sendack(ack_x);
+  184   1          return c;
+  185   1      }
+  186          
+  187          
+  188          //-------------------------------------------------------------------------------------------------------
+             -------------
+  189          // 函数简介     软件 IIC 接口传输 8bit 数组 先写后读取
+  190          // 参数说明     *write_data     发送数据存放缓冲区
+  191          // 参数说明     write_len       发送缓冲区长度
+  192          // 参数说明     *read_data      读取数据存放缓冲区
+  193          // 参数说明     read_len        读取缓冲区长度
+  194          // 返回参数     void
+  195          // 使用示例     iic_transfer_8bit_array(IIC_1, addr, data, 64, data, 64);
+  196          // 备注信息
+  197          //-------------------------------------------------------------------------------------------------------
+             -------------
+  198          void dl1b_iic_transfer_8bit_array (const uint8 *write_data, uint32 write_len, uint8 *read_data, uint32 re
+             -ad_len)
+  199          {
+  200   1          dl1b_simiic_start();
+  201   1          dl1b_send_ch(DL1B_DEV_ADDR << 1);
+  202   1          while(write_len --)
+  203   1          {
+  204   2              dl1b_send_ch(*write_data ++);
+  205   2          }
+  206   1          dl1b_simiic_start();
+  207   1          dl1b_send_ch(DL1B_DEV_ADDR << 1 | 0x01);
+  208   1          while(read_len --)
+  209   1          {
+  210   2              // 前面7位需要回复ack，最后1位不需要回复ack.
+  211   2              *read_data ++ = dl1b_read_ch(read_len != 0);
+  212   2          }
+  213   1          dl1b_simiic_stop();
+  214   1      }
+  215          
+  216          
+  217          
+  218          
+  219          
+  220          //-------------------------------------------------------------------------------------------------------
+             -------------
+  221          // 函数简介     返回以毫米为单位的范围读数
+  222          // 参数说明     void
+  223          // 返回参数     void
+  224          // 使用示例     dl1b_get_distance();
+  225          // 备注信息     在开始单次射程测量后也调用此函数
+  226          //-------------------------------------------------------------------------------------------------------
+             -------------
+  227          void dl1b_get_distance (void)
+  228          {
+  229   1          if(dl1b_init_flag)
+  230   1          {
+  231   2              uint8 edata data_buffer[3];
+  232   2              int16 dl1b_distance_temp = 0;
+  233   2              data_buffer[0] = DL1B_GPIO__TIO_HV_STATUS >> 8;
+  234   2              data_buffer[1] = DL1B_GPIO__TIO_HV_STATUS & 0xFF;
+  235   2              dl1b_transfer_8bit_array(data_buffer, 2, &data_buffer[2], 1);
+  236   2              if(data_buffer[2])
+  237   2              {
+  238   3                  data_buffer[0] = DL1B_SYSTEM__INTERRUPT_CLEAR >> 8;
+C251 COMPILER V5.60.0,  SEEKFREE_DL1B                                                      27/04/25  21:13:12  PAGE 5   
+
+  239   3                  data_buffer[1] = DL1B_SYSTEM__INTERRUPT_CLEAR & 0xFF;
+  240   3                  data_buffer[2] = 0x01;
+  241   3                  dl1b_transfer_8bit_array(data_buffer, 3, data_buffer, 0);// clear Interrupt
+  242   3                  data_buffer[0] = DL1B_RESULT__RANGE_STATUS >> 8;
+  243   3                  data_buffer[1] = DL1B_RESULT__RANGE_STATUS & 0xFF;
+  244   3                  dl1b_transfer_8bit_array(data_buffer, 2, &data_buffer[2], 1);
+  245   3                  if(0x89 == data_buffer[2])
+  246   3                  {
+  247   4                      data_buffer[0] = DL1B_RESULT__FINAL_CROSSTALK_CORRECTED_RANGE_MM_SD0 >> 8;
+  248   4                      data_buffer[1] = DL1B_RESULT__FINAL_CROSSTALK_CORRECTED_RANGE_MM_SD0 & 0xFF;
+  249   4                      dl1b_transfer_8bit_array(data_buffer, 2, data_buffer, 2);
+  250   4                      dl1b_distance_temp = data_buffer[0];
+  251   4                      dl1b_distance_temp = (dl1b_distance_temp << 8) | data_buffer[1];
+  252   4                      if(dl1b_distance_temp > 4000 || dl1b_distance_temp < 0)
+  253   4                      {
+  254   5                          dl1b_distance_mm = 8192;
+  255   5                          dl1b_finsh_flag = 0;
+  256   5                      }
+  257   4                      else
+  258   4                      {
+  259   5                          dl1b_distance_mm = dl1b_distance_temp;
+  260   5                          dl1b_finsh_flag = 1;
+  261   5                      }
+  262   4                  }
+  263   3                  else
+  264   3                  {
+  265   4                      dl1b_distance_mm = 8192;
+  266   4                      dl1b_finsh_flag = 0;
+  267   4                  }
+  268   3              }
+  269   2              else
+  270   2              {
+  271   3                  dl1b_distance_mm = 8192;
+  272   3                  dl1b_finsh_flag = 0;
+  273   3              }
+  274   2          }
+  275   1      }
+  276          
+  277          
+  278          
+  279          //-------------------------------------------------------------------------------------------------------
+             -------------
+  280          // 函数简介     初始化 DL1B
+  281          // 参数说明     void
+  282          // 返回参数     uint8 edata           1-初始化失败 0-初始化成功
+  283          // 使用示例     dl1b_init();
+  284          // 备注信息
+  285          //-------------------------------------------------------------------------------------------------------
+             -------------
+  286          uint8 dl1b_init (void)
+  287          {
+  288   1          uint8 edata   return_state    = 0;
+  289   1          uint8 edata   data_buffer[2 + sizeof(dl1b_default_configuration)];
+  290   1          uint16 edata  time_out_count  = 0;
+  291   1          do
+  292   1          {
+  293   2              delay_ms(50);
+  294   2              DL1B_XS_PIN = 0;
+  295   2              delay_ms(10);
+  296   2              DL1B_XS_PIN = 1;
+  297   2              delay_ms(50);
+  298   2              data_buffer[0] = DL1B_FIRMWARE__SYSTEM_STATUS >> 8;
+  299   2              data_buffer[1] = DL1B_FIRMWARE__SYSTEM_STATUS & 0xFF;
+  300   2              dl1b_transfer_8bit_array(data_buffer, 2, &data_buffer[2], 1);
+  301   2              return_state = (0x01 == (data_buffer[2] & 0x01)) ? (0) : (1);
+  302   2              if(1 == return_state)
+C251 COMPILER V5.60.0,  SEEKFREE_DL1B                                                      27/04/25  21:13:12  PAGE 6   
+
+  303   2              {
+  304   3                  break;
+  305   3              }
+  306   2              data_buffer[0] = DL1B_I2C_SLAVE__DEVICE_ADDRESS >> 8;
+  307   2              data_buffer[1] = DL1B_I2C_SLAVE__DEVICE_ADDRESS & 0xFF;
+  308   2              memcpy(&data_buffer[2], (uint8 *)dl1b_default_configuration, sizeof(dl1b_default_configuration));
+  309   2              dl1b_transfer_8bit_array(data_buffer, 2 + sizeof(dl1b_default_configuration), data_buffer, 0);
+  310   2              while(1)
+  311   2              {
+  312   3                  data_buffer[0] = DL1B_GPIO__TIO_HV_STATUS >> 8;
+  313   3                  data_buffer[1] = DL1B_GPIO__TIO_HV_STATUS & 0xFF;
+  314   3                  dl1b_transfer_8bit_array(data_buffer, 2, &data_buffer[2], 1);
+  315   3                  if(0x00 == (data_buffer[2] & 0x01))
+  316   3                  {
+  317   4                      time_out_count = 0;
+  318   4                      break;
+  319   4                  }
+  320   3                  if(DL1B_TIMEOUT_COUNT < time_out_count ++)
+  321   3                  {
+  322   4                      return_state = 1;
+  323   4                      break;
+  324   4                  }
+  325   3                  delay_ms(1);
+  326   3              }
+  327   2              dl1b_init_flag = 1;
+  328   2          }
+  329   1          while(0);
+  330   1          return return_state;
+  331   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =      1193     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =        25     ------
+  xdata-const size     =    ------     ------
+  edata size           =       148     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        19     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
